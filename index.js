@@ -27,18 +27,24 @@ async function run() {
     try {
         // Connect the client to the server	(optional starting in v4.7)
         //await client.connect();
-        
-       
+
+
         const foodCollection = client.db('foodSharing').collection('foods');
-       
-         app.post('/foods', async (req, res) => {
+
+        app.get('/foods', async (req, res) => {
+
+            const result = await foodCollection.find().toArray();
+            res.send(result);
+        });
+
+        app.post('/foods', async (req, res) => {
             const newFood = req.body;
             console.log(newFood);
             const result = await foodCollection.insertOne(newFood);
             res.send(result);
         })
-       
-       // Send a ping to confirm a successful connection
+
+        // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
     } finally {
