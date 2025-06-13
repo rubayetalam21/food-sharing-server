@@ -3,7 +3,7 @@ const express = require('express')
 const cors = require('cors')
 const app = express()
 const port = process.env.PORT || 3000;
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
 
 app.use(cors());
@@ -35,6 +35,13 @@ async function run() {
 
             const result = await foodCollection.find().toArray();
             res.send(result);
+        });
+
+        app.get('/foods/:id', async (req, res) => {
+            const id = req.params.id;
+            const query = { _id: new ObjectId(id) };
+            const group = await foodCollection.findOne(query);
+            res.send(group);
         });
 
         app.post('/foods', async (req, res) => {
