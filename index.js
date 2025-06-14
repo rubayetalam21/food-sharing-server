@@ -98,17 +98,27 @@ async function run() {
             res.send(result);
         });
 
-        // ✅ Get all foods added by a specific user
-        app.get('/foods/:userEmail', async (req, res) => {
-            const userEmail = req.query.email;
+        app.get('/foods/user', async (req, res) => {
+            const email = req.query.email;
 
-            if (!userEmail) {
-                return res.status(400).send({ error: 'Email is required' });
+            console.log("Manage Foods: " + email)
+            if (!email) {
+                return res.status(400).send({ error: 'Email query is required' });
             }
 
-            const foods = await foodCollection.find({ addedBy: userEmail }).toArray();
+            let query = {};
+            if (email) {
+                query = { donorEmail: email }; // 🟢 match logged-in user
+            }
+
+
+            const foods = await foodCollection.find(query).toArray();
+            console.log("Foods:" + foods)
             res.send(foods);
         });
+
+
+
 
         app.get('/foods/user/:id', async (req, res) => {
             const id = req.params.id;
