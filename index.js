@@ -34,10 +34,23 @@ async function run() {
         const requestCollection = client.db('foodSharing').collection('requests');
 
         // ✅ Get all food requests (e.g., for My Requests page)
+        // app.get('/requests', async (req, res) => {
+        //     const result = await requestCollection.find().toArray();
+        //     res.send(result);
+        // });
+
         app.get('/requests', async (req, res) => {
-            const result = await requestCollection.find().toArray();
+            const email = req.query.email;
+
+            let query = {};
+            if (email) {
+                query = { userEmail: email }; // 🟢 match logged-in user
+            }
+
+            const result = await requestCollection.find(query).toArray();
             res.send(result);
         });
+
 
 
 
