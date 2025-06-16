@@ -4,6 +4,8 @@ const cors = require('cors')
 const app = express()
 const port = process.env.PORT || 3000;
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+const serviceAccount = require('./config/firebase-service-account.json');
+
 
 
 app.use(cors());
@@ -12,7 +14,6 @@ app.use(express.json());
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.ho2c24q.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
-// const uri = "mongodb+srv://rubayetalam21:<db_password>@cluster0.ho2c24q.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
@@ -22,6 +23,27 @@ const client = new MongoClient(uri, {
         deprecationErrors: true,
     }
 });
+
+
+const admin = require('firebase-admin');
+admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
+});
+
+const verifyToken = async (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.status(401).send({ error: 'Unauthorized' });
+
+    const token = authHeader.split(' ')[1];
+    try {
+        const decoded = await admin.auth().verifyIdToken(token);
+        req.user = decoded;
+        next();
+    } catch (err) {
+        return res.status(403).send({ error: 'Forbidden' });
+    }
+};
+
 
 async function run() {
     try {
@@ -33,18 +55,14 @@ async function run() {
 
         const requestCollection = client.db('foodSharing').collection('requests');
 
-        // ✅ Get all food requests (e.g., for My Requests page)
-        // app.get('/requests', async (req, res) => {
-        //     const result = await requestCollection.find().toArray();
-        //     res.send(result);
-        // });
+     
 
-        app.get('/requests', async (req, res) => {
+        app.get('/requests', verifyToken, async (req, res) => {
             const email = req.query.email;
 
             let query = {};
             if (email) {
-                query = { userEmail: email }; // 🟢 match logged-in user
+                query = { userEmail: email }; 
             }
 
             const result = await requestCollection.find(query).toArray();
@@ -53,19 +71,17 @@ async function run() {
 
 
 
-
-        // ✅ Submit a food request
         app.post('/requests', async (req, res) => {
             const requestData = req.body;
 
-            // Step 1: Save the request
+        
             const insertResult = await requestCollection.insertOne({
                 ...requestData,
                 requestDate: new Date(),
-                status: 'requested', // for tracking within requests collection
+                status: 'requested',
             });
 
-            // Step 2: Update food status in 'foods' collection
+        
             const updateResult = await foodCollection.updateOne(
                 { _id: new ObjectId(requestData.foodId) },
                 { $set: { status: 'requested' } }
@@ -78,7 +94,7 @@ async function run() {
             });
         });
 
-        // ✅ (Optional) Update food status manually
+    
         app.patch('/foods/:id', async (req, res) => {
             const id = req.params.id;
             const { status } = req.body;
@@ -98,17 +114,18 @@ async function run() {
             res.send(result);
         });
 
-        app.get('/foods/user', async (req, res) => {
+        app.get('/foods/user', verifyToken, async (req, res) => {
             const email = req.query.email;
 
             console.log("Manage Foods: " + email)
+            console.log("Req Headers" + req.headers)
             if (!email) {
                 return res.status(400).send({ error: 'Email query is required' });
             }
 
             let query = {};
             if (email) {
-                query = { donorEmail: email }; // 🟢 match logged-in user
+                query = { donorEmail: email }; 
             }
 
 
@@ -134,7 +151,7 @@ async function run() {
             res.send(result);
         })
 
-        // ✅ Update a food item
+        
         app.put('/foods/:id', async (req, res) => {
             const id = req.params.id;
             const updatedData = req.body;
@@ -149,7 +166,7 @@ async function run() {
 
 
 
-        // ✅ Delete a food
+    
         app.delete('/foods/:id', async (req, res) => {
             const id = req.params.id;
 
